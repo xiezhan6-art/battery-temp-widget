@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -51,7 +52,9 @@ public class HistoryActivity extends Activity {
     }
 
     private ScrollView buildUi() {
-        int pad = dp(20);
+        boolean landscape = getResources().getDisplayMetrics().widthPixels
+                > getResources().getDisplayMetrics().heightPixels;
+        int pad = dp(landscape ? 16 : 20);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(pad, pad, pad, pad);
@@ -74,9 +77,19 @@ public class HistoryActivity extends Activity {
         root.addView(statsView, statsParams);
 
         chartView = new TempChartView(this);
+        // Chart height follows the screen instead of a fixed 400dp: in
+        // landscape it shrinks to fit the short height (page still
+        // scrolls), on a tall tablet it grows, capped so it stays sane.
+        // Width is MATCH_PARENT, so landscape automatically gets a wider
+        // chart; TempChartView draws axes/labels from its actual size.
+        int screenHeightDp = Math.round(
+                getResources().getDisplayMetrics().heightPixels
+                        / getResources().getDisplayMetrics().density);
+        int chartHeightDp = Math.max(280, Math.min(560,
+                Math.round(screenHeightDp * 0.58f)));
         LinearLayout.LayoutParams chartParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(400));
-        chartParams.topMargin = dp(16);
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(chartHeightDp));
+        chartParams.topMargin = dp(landscape ? 12 : 16);
         root.addView(chartView, chartParams);
 
         noteView = new TextView(this);
@@ -84,11 +97,19 @@ public class HistoryActivity extends Activity {
         noteView.setTextColor(Color.rgb(117, 117, 117));
         noteView.setLineSpacing(0, 1.4f);
         LinearLayout.LayoutParams noteParams = matchWrap();
-        noteParams.topMargin = dp(16);
+        noteParams.topMargin = dp(landscape ? 12 : 16);
         root.addView(noteView, noteParams);
 
+        // Cap width on tablets and centre; chart uses the wider width in
+        // landscape without stretching across an entire large display.
+        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+        int contentWidth = Math.min(screenWidth, dp(960));
+        FrameLayout container = new FrameLayout(this);
+        container.addView(root, new FrameLayout.LayoutParams(
+                contentWidth, FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER_HORIZONTAL));
         ScrollView scroll = new ScrollView(this);
-        scroll.addView(root);
+        scroll.addView(container);
         return scroll;
     }
 

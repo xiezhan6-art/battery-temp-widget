@@ -12,6 +12,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -56,7 +57,12 @@ public class MainActivity extends Activity {
     }
 
     private ScrollView buildUi() {
-        int pad = dp(24);
+        // Landscape (e.g. tablet) is short and wide: tighten spacing and
+        // shrink the big temperature text so the buttons stay reachable;
+        // the ScrollView still lets everything scroll if it does not fit.
+        boolean landscape = getResources().getDisplayMetrics().widthPixels
+                > getResources().getDisplayMetrics().heightPixels;
+        int pad = dp(landscape ? 16 : 24);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -72,11 +78,11 @@ public class MainActivity extends Activity {
 
         tempView = new TextView(this);
         tempView.setText("--.-°C");
-        tempView.setTextSize(72);
+        tempView.setTextSize(landscape ? 56 : 72);
         tempView.setTypeface(Typeface.DEFAULT_BOLD);
         tempView.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams tempParams = matchWrap();
-        tempParams.topMargin = dp(24);
+        tempParams.topMargin = dp(landscape ? 12 : 24);
         root.addView(tempView, tempParams);
 
         adviceView = new TextView(this);
@@ -89,7 +95,7 @@ public class MainActivity extends Activity {
         detailView.setTextColor(Color.rgb(66, 66, 66));
         detailView.setLineSpacing(0, 1.5f);
         LinearLayout.LayoutParams detailParams = matchWrap();
-        detailParams.topMargin = dp(28);
+        detailParams.topMargin = dp(landscape ? 16 : 28);
         root.addView(detailView, detailParams);
 
         Button historyButton = new Button(this);
@@ -103,7 +109,7 @@ public class MainActivity extends Activity {
         });
         LinearLayout.LayoutParams historyParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
-        historyParams.topMargin = dp(32);
+        historyParams.topMargin = dp(landscape ? 20 : 32);
         root.addView(historyButton, historyParams);
 
         toggleButton = new Button(this);
@@ -129,11 +135,19 @@ public class MainActivity extends Activity {
         hint.setTextSize(13);
         hint.setTextColor(Color.rgb(117, 117, 117));
         LinearLayout.LayoutParams hintParams = matchWrap();
-        hintParams.topMargin = dp(20);
+        hintParams.topMargin = dp(landscape ? 14 : 20);
         root.addView(hint, hintParams);
 
+        // On wide screens (tablet landscape) cap the content width and
+        // centre it instead of stretching edge to edge / hugging a corner.
+        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+        int contentWidth = Math.min(screenWidth, dp(640));
+        FrameLayout container = new FrameLayout(this);
+        container.addView(root, new FrameLayout.LayoutParams(
+                contentWidth, FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER_HORIZONTAL));
         ScrollView scroll = new ScrollView(this);
-        scroll.addView(root);
+        scroll.addView(container);
         return scroll;
     }
 
